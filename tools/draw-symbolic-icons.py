@@ -334,20 +334,14 @@ def session_poweroff():
 # ---- menu categories -----------------------------------------------------------------
 
 
-def globe(cx, cy, r, rim, line):
-    """A globe in lines: its rim, the equator and one meridian."""
-    edge = contour(circle(cx, cy, r), rim)
-    rx = r * 0.48
-    meridian = affinity.scale(circle(cx, cy, rx), 1, r / rx)
-    meridian = meridian.difference(
-        affinity.scale(circle(cx, cy, rx - line), 1, (r - line / 2) / (rx - line))
-    )
-    equator = rrect(cx - r, cy - line / 2, 2 * r, line)
-    return union(edge, meridian, equator).intersection(circle(cx, cy, r))
+# The menu categories share one weight: a solid shape with its detail cut out.
 
 
 def cat_internet():
-    return [(globe(8, 8, 7, 2, 1.5), 1)]
+    disc = circle(8, 8, 7)
+    meridian = contour(affinity.scale(circle(8, 8, 3.25), 1, 7.5 / 3.25), 1.25)
+    equator = rrect(0, 7.375, 16, 1.25)
+    return [(disc.difference(union(meridian, equator)), 1)]
 
 
 def cat_webapps():
@@ -370,12 +364,11 @@ def cat_work():
 
 def cat_photos():
     frame = rrect(1, 2, 14, 12, 2)
-    window = rrect(2.5, 3.5, 11, 9, 0.75)
     hills = soften(
-        poly((1.5, 13.5), (6.25, 7.5), (9, 11), (10.75, 9), (14.5, 13.5)), 0.3
-    ).intersection(window.buffer(0.5))
-    sun = circle(10.75, 6, 1.4)
-    return [(union(frame.difference(window), hills, sun), 1)]
+        poly((2.5, 12.5), (6.25, 7.5), (9, 11), (10.75, 9), (13.5, 12.5)), 0.3
+    )
+    sun = circle(10.75, 5.75, 1.5)
+    return [(frame.difference(union(hills, sun)), 1)]
 
 
 def cat_media():
@@ -397,10 +390,11 @@ def cat_games():
 
 
 def cat_development():
-    left = stroke([(5, 4), (1.5, 8), (5, 12)], 2, join="mitre")
-    right = stroke([(11, 4), (14.5, 8), (11, 12)], 2, join="mitre")
-    slash = stroke([(9.5, 2.5), (6.5, 13.5)], 2)
-    return [(union(soften(left, 0.4), soften(right, 0.4), slash), 1)]
+    tile = rrect(1, 1, 14, 14, 3)
+    left = stroke([(5.75, 5), (3.5, 8), (5.75, 11)], 1.5)
+    right = stroke([(10.25, 5), (12.5, 8), (10.25, 11)], 1.5)
+    slash = stroke([(9, 4), (7, 12)], 1.5)
+    return [(tile.difference(union(left, right, slash)), 1)]
 
 
 def cat_system():
