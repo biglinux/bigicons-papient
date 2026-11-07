@@ -319,9 +319,13 @@ def session_logout():
 
 
 def session_restart():
-    ring = stroke(arc(8, 8.5, 5.5, -60, 230), 2)
-    x, y = arc(8, 8.5, 5.5, -60, -60, 1)[0]
-    head = soften(poly((x - 0.25, y - 4.25), (x + 3, y + 0.9), (x - 2.6, y + 1.6)), 0.3)
+    # An open ring turning clockwise, its head an open chevron like the log-out arrow's.
+    cx, cy, r = 8, 8.5, 5.5
+    path = arc(cx, cy, r, -30, 225)
+    ex, ey = path[-1]
+    tip = (ex + 1.25, ey - 1.25)  # ahead along the ring's direction, up and right
+    ring = stroke(path + [tip], 2)
+    head = stroke([(tip[0] - 3.25, tip[1]), tip, (tip[0], tip[1] + 3.25)], 2)
     return [(union(ring, head), 1)]
 
 
