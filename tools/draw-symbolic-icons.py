@@ -140,14 +140,17 @@ def person():
 
 
 def wired(filled):
-    # A network cable's plug with its contacts on top, so it reads as a cable and
-    # neither as a socket nor as a screen.
-    head = rrect(3, 0.75, 10, 7.75, 1.5)
-    pins = union(*(rrect(x, 2.25, 1, 2.75, 0.25) for x in (5.5, 7.5, 9.5)))
-    boot = soften(poly((4.5, 8), (11.5, 8), (10, 11), (6, 11)), 0.3)
-    cable = rrect(7.25, 10, 1.5, 6)
-    body = head.difference(pins) if filled else union(contour(head), pins)
-    return [(union(body, boot, cable), 1)]
+    # Three machines joined by cable. A plug or a socket front reads as a power
+    # plug or a wall outlet at 16 px.
+    boxes = [rrect(5, 0.5, 6, 5, 1), rrect(0.5, 10.5, 6, 5, 1), rrect(9.5, 10.5, 6, 5, 1)]
+    links = union(
+        rrect(7.25, 5, 1.5, 4),
+        rrect(2.75, 7.5, 10.5, 1.5),
+        rrect(2.75, 7.5, 1.5, 3.5),
+        rrect(11.75, 7.5, 1.5, 3.5),
+    )
+    body = union(*boxes) if filled else union(*(contour(b) for b in boxes))
+    return [(union(body, links), 1)]
 
 
 def airplane(filled):
