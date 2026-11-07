@@ -104,28 +104,25 @@ def fan(r=FAN_R):
     return sector(*FAN_APEX, r, -90 - FAN_HALF, -90 + FAN_HALF)
 
 
-def fan_inside():
-    # The fan's sides moved in by W meet higher than the apex; its arc is W shorter.
-    lift = W / math.sin(math.radians(FAN_HALF))
-    cx, cy = FAN_APEX
-    wedge = sector(cx, cy - lift, FAN_R * 2, -90 - FAN_HALF, -90 + FAN_HALF)
-    return wedge.intersection(circle(cx, cy, FAN_R - W))
+# The signal as a dot and three bands; level n lights the first n of them.
+WIFI_BANDS = [(0, 4.25), (5.5, 7.5), (8.75, 10.75), (12, FAN_R)]
 
 
-WIFI_LEVELS = {1: 5.5, 2: 8.5, 3: 11.5, 4: FAN_R}
+def band(r0, r1):
+    return fan(r1) if r0 == 0 else fan(r1).difference(fan(r0))
 
 
 def wifi(level, filled):
-    lit = fan(WIFI_LEVELS[level])
-    layers = []
+    """At rest the bands stand apart, lit ones in full ink; on, the lit part is one solid fan."""
     if filled:
-        layers.append((fan_inside().difference(lit), 0.35))
-    layers.append((union(fan().difference(fan_inside()), lit), 1))
-    return layers
+        lit = fan(WIFI_BANDS[level - 1][1])
+        return [(fan().difference(lit), 0.35), (lit, 1)]
+    bands = [band(*b) for b in WIFI_BANDS]
+    return [(union(*bands[level:]), 0.35), (union(*bands[:level]), 1)]
 
 
 def wifi_with(badge, filled):
-    body = fan() if filled else fan().difference(fan_inside())
+    body = fan() if filled else union(*(band(*b) for b in WIFI_BANDS))
     return [(union(body.difference(badge.buffer(1, quad_segs=Q)), badge), 1)]
 
 
@@ -224,19 +221,16 @@ BATTERY_IN = inside(rrect(3, 2, 10, 13.5, 1.5))  # 4.5..11.5 x 3.5..14
 
 
 def battery(percent, filled):
+    """At rest the charge is a bar inside the shell; on, it fills the shell solid."""
     top = 13 - 8.5 * percent / 100
-    gauge = rrect(5.5, top, 5, 13 - top, 0.5) if percent else None
-    layers = []
-    if filled:
-        dim = (
-            BATTERY_IN
-            if gauge is None
-            else BATTERY_IN.difference(gauge.buffer(1, join_style="mitre"))
-        )
-        layers.append((dim, 0.35))
     shell = BATTERY.difference(BATTERY_IN)
-    layers.append((shell if gauge is None else union(shell, gauge), 1))
-    return layers
+    if filled:
+        charge = BATTERY_IN.intersection(box(0, top - 1, 16, 16)) if percent else None
+        dim = BATTERY_IN if charge is None else BATTERY_IN.difference(charge)
+        lit = shell if charge is None else union(shell, charge)
+        return [(dim, 0.35), (lit, 1)]
+    gauge = rrect(5.5, top, 5, 13 - top, 0.5) if percent else None
+    return [(shell if gauge is None else union(shell, gauge), 1)]
 
 
 def bolt():
@@ -526,6 +520,8 @@ def render(layers, size):
     out = [HEADER.replace("{s}", str(size))]
     shift = (size - 16) / 2
     for geom, opacity in layers:
+        if geom.is_empty:  # a full level leaves nothing dim
+            continue
         geom = affinity.translate(geom, shift, shift)
         style = (
             "fill:currentColor"
