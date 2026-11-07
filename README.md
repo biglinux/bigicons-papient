@@ -51,6 +51,8 @@ Each name above exists as `NAME-symbolic` and `NAME-filled-symbolic`. Session an
 | `big-category-home` | Menu category: Home |
 | `big-category-all` | Menu category: All |
 
+`big-trash-empty` and `big-trash-full` are the dock's trash, in colour like the programs beside it (`scalable/places`).
+
 GTK finds icons through each theme's `icon-theme.cache`. The package does not ship it: pacman's `gtk-update-icon-cache` hook rebuilds it after every install or upgrade of the package.
 
 ## Dependencies
